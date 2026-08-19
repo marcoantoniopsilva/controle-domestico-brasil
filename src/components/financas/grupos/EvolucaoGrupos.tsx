@@ -64,7 +64,7 @@ const COLOR_PALETTE = [
 ];
 const colorFor = (i: number) => COLOR_PALETTE[i % COLOR_PALETTE.length];
 
-const EvolucaoGrupos = ({ transacoes, grupos }: EvolucaoGruposProps) => {
+const EvolucaoGrupos = ({ transacoes = [], grupos = [] }: EvolucaoGruposProps) => {
   const cycleStartDay = useCycleStartDay();
   const hoje = new Date();
   const ciclos = gerarCiclosFinanceiros(transacoes, cycleStartDay)
