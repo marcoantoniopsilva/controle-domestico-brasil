@@ -105,7 +105,7 @@ export function useDashboardInsights(
         setIsLoading(false);
       }
     },
-    [cicloAtual, transacoes, categorias, totalReceitas, totalDespesas, cacheKey]
+    [cicloAtual, transacoes, categorias, totalReceitas, totalDespesas, cacheKey, cartoes, diaPadrao]
   );
 
   useEffect(() => {
