@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { useCycleStartDay } from "./useCycleStartDay";
+import { useCicloFiltro } from "./useCicloFiltro";
 import { ComparativoCiclo, SimulacaoMes } from "@/types/simulacao";
 import { getCicloFinanceiro } from "@/utils/ciclosFinanceiros";
 import { 
@@ -17,6 +18,7 @@ const ANO_SIMULACAO = 2026;
 export function useComparativoSimulacao(simulacao: SimulacaoMes[]) {
   const { usuario } = useAuth();
   const cycleStartDay = useCycleStartDay();
+  const { cartoes, diaPadrao } = useCicloFiltro();
   const [comparativos, setComparativos] = useState<ComparativoCiclo[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -95,7 +97,7 @@ export function useComparativoSimulacao(simulacao: SimulacaoMes[]) {
 
         if (estaFechado && transacoesFormatadas.length > 0) {
           const ciclo = getCicloFinanceiro(mes, ANO_SIMULACAO, cycleStartDay);
-          const transacoesCiclo = filtrarPorCiclo(transacoesFormatadas, ciclo);
+          const transacoesCiclo = filtrarPorCiclo(transacoesFormatadas, ciclo, cartoes, diaPadrao);
           
           totalReceitasRealizado = calcularTotalReceitas(transacoesCiclo);
           totalDespesasRealizado = calcularTotalDespesas(transacoesCiclo);
