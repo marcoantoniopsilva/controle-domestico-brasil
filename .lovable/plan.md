@@ -1,113 +1,43 @@
-## Objetivo
+# Ciclo de fatura por cartão
 
-Adicionar três frentes que faltam à Plenna e que são padrão em Mobills/Organizze/YNAB/Monarch:
+## Problema
 
-1. **Metas & reservas financeiras** — objetivos com valor-alvo, prazo e progresso.
-2. **Contas bancárias & saldo real** — saldo consolidado além do ciclo.
-3. **Lançamentos recorrentes / agendados** — assinaturas, salário, aluguel automáticos.
+Hoje existe um único dia de virada de ciclo (`user_preferences.cycle_start_day`) aplicado a todos os lançamentos. Ao trocar de 25 para 16, dois efeitos indesejados aparecem: lançamentos antigos e parcelas de dívidas sem cartão passam a ser reagrupados em ciclos diferentes dos originais, e o comportamento fica inconsistente com cartões que fecham em datas diferentes (dia 15 e dia 24).
 
-Vou entregar em 3 fases (uma por feature) para você validar cada uma antes da próxima. Este plano cobre a **Fase 1 (Metas)** em detalhe, com o desenho conceitual das Fases 2 e 3.
+## Solução escolhida
 
----
+O dia de virada passa a ser derivado do cartão de cada lançamento:
 
-## Fase 1 — Metas & reservas financeiras (entrega agora)
+- Lançamento **com cartão**: virada = `dia_fechamento + 1` do cartão (fechamento 15 → ciclo 16; fechamento 24 → ciclo 25).
+- Lançamento **sem cartão** (dinheiro, débito, parcelas antigas, importações antigas): virada = dia padrão global das preferências, que volta a ser **25**.
 
-### Experiência do usuário
+O ciclo continua sendo um período único de orçamento no app (o "ciclo de agosto", por exemplo). O que muda é que cada lançamento é encaixado no ciclo pela régua do seu próprio cartão. Na prática:
 
-- Nova página **/metas** no menu mobile e sidebar desktop.
-- Card por meta com: nome, ícone/emoji, valor-alvo, prazo, valor acumulado, barra de progresso, aporte mensal sugerido (calculado: `(alvo − acumulado) / meses restantes`) e status (Em dia / Atrasada / Concluída).
-- Botão "Aportar" em cada meta → registra um aporte manual (data + valor + observação).
-- Botão "Nova meta" → formulário: nome, tipo (Reserva de emergência, Viagem, Compra, Investimento, Outro), valor-alvo, prazo (data), valor inicial opcional, cor.
-- Widget compacto no Dashboard mostrando 3 metas principais com progresso.
-- Ao concluir 100%: badge "Concluída" + toast comemorativo.
-
-### Modelo de dados
-
-Duas tabelas novas:
-
-- `metas_financeiras` — nome, tipo, valor_alvo, valor_inicial, prazo (date), cor, icone, concluida (bool), ordem.
-- `metas_aportes` — meta_id, valor, data, observacao. Progresso = `valor_inicial + soma(aportes)`.
-
-Ambas com RLS por `usuario_id` seguindo o padrão de `cartoes_credito`.
-
-### Integração com o resto do app
-
-- Aportes NÃO viram lançamentos de despesa automaticamente (metas são separadas do orçamento do ciclo, como no YNAB). Se o usuário quiser, pode marcar no formulário "Registrar também como investimento" e aí criamos um `lancamento` tipo `investimento` linkado.
-- Insights do dashboard passam a mencionar metas atrasadas quando aplicável.
-
----
-
-## Fase 2 — Contas bancárias & saldo real (próxima entrega)
-
-**Escopo pretendido** (será detalhado após aprovação da Fase 1):
-
-- Tabela `contas_bancarias` (nome, tipo: corrente/poupança/carteira/dinheiro, saldo_inicial, cor, banco, ativa).
-- Coluna opcional `conta_id` em `lancamentos` — cada lançamento debita/credita uma conta.
-- Página **/contas** com saldo atual de cada conta (`saldo_inicial + Σ receitas − Σ despesas`) e saldo consolidado.
-- Transferências entre contas (novo tipo de lançamento `transferencia`, não entra em receitas/despesas).
-- Lançamentos existentes ficam sem conta (retrocompatível); usuário pode atribuir depois em lote.
-
----
-
-## Fase 3 — Recorrentes / agendados (última entrega)
-
-**Escopo pretendido:**
-
-- Tabela `lancamentos_recorrentes` (template: descrição, categoria, valor, frequência mensal/semanal/anual, dia do mês, cartão/conta padrão, ativo, próxima_execucao).
-- Cron diário (usa o `pg_cron` que já existe) que materializa os lançamentos do dia em `lancamentos`.
-- Página de gestão: listar, pausar, editar, excluir recorrentes.
-- Alerta no WhatsApp/dashboard N dias antes do vencimento de contas fixas.
-- Migração leve: usuário pode transformar um lançamento existente em recorrente com 1 clique.
-
----
-
-## Detalhes técnicos (Fase 1)
-
-**Migração:**
-
-```sql
-CREATE TABLE public.metas_financeiras (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  usuario_id uuid NOT NULL,
-  nome text NOT NULL,
-  tipo text NOT NULL DEFAULT 'outro',  -- reserva|viagem|compra|investimento|outro
-  valor_alvo numeric NOT NULL CHECK (valor_alvo > 0),
-  valor_inicial numeric NOT NULL DEFAULT 0,
-  prazo date,
-  cor text DEFAULT '#3b82f6',
-  icone text DEFAULT 'Target',
-  concluida boolean NOT NULL DEFAULT false,
-  ordem int NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE public.metas_aportes (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  meta_id uuid NOT NULL REFERENCES public.metas_financeiras(id) ON DELETE CASCADE,
-  usuario_id uuid NOT NULL,
-  valor numeric NOT NULL CHECK (valor > 0),
-  data date NOT NULL DEFAULT current_date,
-  observacao text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
--- GRANTs + RLS por usuario_id (padrão do projeto) + trigger updated_at.
+```text
+Ciclo "Agosto"
+  cartão fecha 15  ->  16/07 a 15/08
+  cartão fecha 24  ->  25/07 a 24/08
+  sem cartão (25)  ->  25/07 a 24/08
 ```
 
-**Arquivos front-end novos/alterados:**
+Assim, nada do histórico é remexido, cada fatura cai no mês certo, e metas/orçamentos/relatórios somam tudo dentro do mesmo rótulo de ciclo.
 
-- `src/hooks/useMetas.ts` — CRUD + cálculo de progresso.
-- `src/pages/Metas.tsx` — página principal.
-- `src/components/metas/MetaCard.tsx`, `MetaForm.tsx`, `AporteDialog.tsx`.
-- `src/components/financas/dashboard/MetasWidget.tsx` — resumo no dashboard.
-- `src/App.tsx` — rota `/metas`.
-- `src/components/layout/NavBar.tsx` + `AppSidebar.tsx` — item de menu.
+## O que muda na prática
 
----
+1. Preferência global volta a 25 e passa a se chamar, na tela de Preferências, "dia de virada padrão (lançamentos sem cartão)", com texto explicando que cartões usam o próprio fechamento.
+2. Dashboard, metas, orçamento por categoria, grupos de categorias e relatórios passam a usar o encaixe por cartão. Os totais de um ciclo passam a incluir cada compra na fatura correta.
+3. Relatórios de cartão que já usam o período de fatura continuam iguais — o alinhamento agora é o mesmo do resto do app.
+4. Comparativos entre ciclos e projeção de parcelas seguem a mesma regra, para não haver divergência entre telas.
 
-## O que NÃO entra nesta entrega
+## Detalhes técnicos
 
-- Fase 2 e Fase 3 (planos ficam registrados, implementação depois da sua validação da Fase 1).
-- Alertas proativos, patrimônio líquido, PDF mensal, Open Finance — ficam para uma próxima rodada de priorização.
-- Aportes vindos automaticamente do WhatsApp — pode ser feature futura.
+- Novo util `src/utils/cicloPorCartao.ts`:
+  - `viradaDoLancamento(t, cartoes, diaPadrao)` → retorna o dia de virada efetivo (fechamento do cartão + 1, com clamp 1–28, ou `diaPadrao`).
+  - `chaveCicloDeData(data, dia)` → índice `ano*12+mês` do ciclo a que a data pertence (mês do fim do ciclo), permitindo comparar ciclos com réguas diferentes.
+  - `pertenceAoCiclo(t, ciclo, cartoes, diaPadrao)` → compara a chave do lançamento com a chave do ciclo selecionado.
+- `filtrarPorCiclo` em `src/utils/calculosFinanceiros.ts` ganha parâmetros opcionais `cartoes` e `diaPadrao`. Sem eles, mantém o comportamento atual por intervalo de datas (compatibilidade com chamadas que não têm acesso aos cartões).
+- Novo hook `useCicloFiltro()` que junta `useCartoes()` + `useCycleStartDay()` e devolve uma função de filtro pronta, usada por `useDashboardData`, `useComparativoSimulacao`, `useDashboardInsights`, `EvolucaoReceitasDespesas`, `EvolucaoGrupos`, `TendenciasInsights` e `useParcelasFuturas`.
+- `gerarCiclosFinanceiros` continua gerando a linha do tempo de ciclos pelo dia padrão (rótulos e limites do ciclo de orçamento); a associação de cada lançamento é que passa a ser por cartão.
+- Parcelas projetadas herdam o `cartao_id` da compra original, então caem automaticamente na régua certa.
+- Nenhuma alteração de schema é necessária: `cartoes_credito.dia_fechamento` e `lancamentos.cartao_id` já existem. Apenas o valor de `user_preferences.cycle_start_day` volta para 25 (ajuste feito por você na tela de Preferências, ou aplicado como parte da entrega, se preferir).
+- Correções auxiliares: proteger `EvolucaoGrupos` contra props indefinidas (erro de tela branca já observado).
