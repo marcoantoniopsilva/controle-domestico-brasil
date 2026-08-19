@@ -90,7 +90,7 @@ export function useDashboardData(transacoes: Transacao[], cicloAtual: CicloFinan
       totalInvestimentos,
       saldo
     };
-  }, [transacoes, cicloAtual, getCategoriesWithCustomBudgets]);
+  }, [transacoes, cicloAtual, getCategoriesWithCustomBudgets, cartoes, diaPadrao]);
 
   return dadosProcessados;
 }
