@@ -1,11 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { Transacao, CicloFinanceiro } from "@/types";
+import { Transacao, CicloFinanceiro, CartaoCredito } from "@/types";
 import { formatarMoeda } from "@/utils/financas";
 import { TrendingUp } from "lucide-react";
 import { gerarCiclosFinanceiros } from "@/utils/ciclosFinanceiros";
 import { filtrarPorCiclo, somarTransacoes, filtrarPorTipo } from "@/utils/calculosFinanceiros";
 import { useCycleStartDay } from "@/hooks/useCycleStartDay";
+import { useCicloFiltro } from "@/hooks/useCicloFiltro";
+import { pertenceAoCiclo } from "@/utils/cicloPorCartao";
 
 interface EvolucaoReceitasDespesasProps {
   transacoes: Transacao[];
@@ -15,12 +17,12 @@ interface EvolucaoReceitasDespesasProps {
  * Gera parcelas projetadas para um ciclo específico
  * Replica a lógica de useParcelasFuturas mas para qualquer ciclo
  */
-function gerarParcelasDoCiclo(transacoes: Transacao[], ciclo: { inicio: Date; fim: Date }): Transacao[] {
-  const inicio = new Date(ciclo.inicio);
-  const fim = new Date(ciclo.fim);
-  inicio.setHours(0, 0, 0, 0);
-  fim.setHours(23, 59, 59, 999);
-
+function gerarParcelasDoCiclo(
+  transacoes: Transacao[],
+  ciclo: { inicio: Date; fim: Date },
+  cartoes: CartaoCredito[],
+  diaPadrao: number
+): Transacao[] {
   const parcelas: Transacao[] = [];
   const transacoesParceladas = transacoes.filter(t => t.parcelas > 1 && !t.isParcela);
 
@@ -36,7 +38,7 @@ function gerarParcelasDoCiclo(transacoes: Transacao[], ciclo: { inicio: Date; fi
       if (dataParcela.getDate() > ultimoDia) dataParcela.setDate(ultimoDia);
 
       dataParcela.setHours(0, 0, 0, 0);
-      if (dataParcela >= inicio && dataParcela <= fim) {
+      if (pertenceAoCiclo({ ...transacao, data: dataParcela } as Transacao, ciclo, cartoes, diaPadrao)) {
         parcelas.push({
           ...transacao,
           id: `proj-${transacao.id}-p${i}`,
