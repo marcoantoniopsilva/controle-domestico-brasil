@@ -56,6 +56,7 @@ function gerarParcelasDoCiclo(
 
 const EvolucaoReceitasDespesas = ({ transacoes }: EvolucaoReceitasDespesasProps) => {
   const cycleStartDay = useCycleStartDay();
+  const { cartoes, diaPadrao } = useCicloFiltro();
   const hoje = new Date();
   const ciclos = gerarCiclosFinanceiros(transacoes, cycleStartDay)
     .filter(c => c.temTransacoes && c.fim < hoje)
@@ -66,9 +67,9 @@ const EvolucaoReceitasDespesas = ({ transacoes }: EvolucaoReceitasDespesasProps)
 
   const dados = ciclos.map(ciclo => {
     // Transações reais do ciclo
-    const transacoesCiclo = filtrarPorCiclo(transacoes, ciclo);
+    const transacoesCiclo = filtrarPorCiclo(transacoes, ciclo, cartoes, diaPadrao);
     // Parcelas projetadas para este ciclo (mesma lógica do dashboard)
-    const parcelasCiclo = gerarParcelasDoCiclo(transacoes, ciclo);
+    const parcelasCiclo = gerarParcelasDoCiclo(transacoes, ciclo, cartoes, diaPadrao);
     // Combinar
     const todasDoCiclo = [...transacoesCiclo, ...parcelasCiclo];
 
