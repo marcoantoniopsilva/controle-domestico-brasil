@@ -73,7 +73,7 @@ const GrupoCategoriasCard = ({ group, categorias, onCategoryClick, cicloNome }: 
               <Progress
                 value={percentual}
                 className="h-2"
-                style={{ ["--progress-color" as string]: getProgressColor() }}
+                indicatorClassName={getProgressColor()}
               />
 
               <div className="flex justify-between text-xs">
@@ -137,9 +137,7 @@ const GrupoCategoriasCard = ({ group, categorias, onCategoryClick, cicloNome }: 
                     <Progress
                       value={catPercent}
                       className="h-1.5"
-                      style={{
-                        ["--progress-color" as string]: getBudgetProgressColor(catPercentReal),
-                      }}
+                      indicatorClassName={getBudgetProgressColor(catPercentReal)}
                     />
                   </div>
                 );
