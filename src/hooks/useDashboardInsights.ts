@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Transacao, CicloFinanceiro, Categoria } from "@/types";
 import { filtrarPorCiclo, filtrarPorTipo, somarTransacoes, calcularGastosPorCategoria } from "@/utils/calculosFinanceiros";
 import { addMonths } from "date-fns";
+import { useCicloFiltro } from "./useCicloFiltro";
 
 export interface DashboardInsight {
   emoji: string;
@@ -28,6 +29,7 @@ export function useDashboardInsights(
   const [insights, setInsights] = useState<DashboardInsight[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { cartoes, diaPadrao } = useCicloFiltro();
 
   const cacheKey = `insights-${cicloAtual?.inicio?.toISOString?.()}`;
 
@@ -59,7 +61,7 @@ export function useDashboardInsights(
           nome: "Anterior",
         };
 
-        const txAnt = filtrarPorCiclo(transacoes, cicloAnterior);
+        const txAnt = filtrarPorCiclo(transacoes, cicloAnterior, cartoes, diaPadrao);
         const receitasAnt = somarTransacoes(filtrarPorTipo(txAnt, "receita"));
         const despesasAnt = somarTransacoes(filtrarPorTipo(txAnt, "despesa"));
         const catAnt = calcularGastosPorCategoria(txAnt, categorias);
