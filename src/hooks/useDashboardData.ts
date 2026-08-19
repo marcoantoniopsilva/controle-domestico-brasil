@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { format } from "date-fns";
 import { Transacao, CicloFinanceiro } from "@/types";
 import { useCategoryBudgets } from "./useCategoryBudgets";
+import { useCicloFiltro } from "./useCicloFiltro";
 import {
   filtrarPorCiclo,
   filtrarPorTipo,
@@ -12,6 +13,7 @@ import {
 
 export function useDashboardData(transacoes: Transacao[], cicloAtual: CicloFinanceiro) {
   const { getCategoriesWithCustomBudgets } = useCategoryBudgets();
+  const { cartoes, diaPadrao } = useCicloFiltro();
   
   const dadosProcessados = useMemo(() => {
     // Obter categorias com orçamentos personalizados para o ciclo atual
@@ -33,7 +35,7 @@ export function useDashboardData(transacoes: Transacao[], cicloAtual: CicloFinan
     console.log("[useDashboardData] Total de transações:", transacoes.length);
 
     // Filtrar transações do ciclo atual usando função centralizada
-    const transacoesFiltradas = filtrarPorCiclo(transacoes, cicloAtual);
+    const transacoesFiltradas = filtrarPorCiclo(transacoes, cicloAtual, cartoes, diaPadrao);
 
     // Incluir parcelas futuras no log
     transacoesFiltradas.forEach(t => {
