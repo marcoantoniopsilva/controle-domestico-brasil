@@ -129,7 +129,7 @@ export function useComparativoSimulacao(simulacao: SimulacaoMes[]) {
     } finally {
       setLoading(false);
     }
-  }, [usuario, simulacao, cicloFechado, cycleStartDay]);
+  }, [usuario, simulacao, cicloFechado, cycleStartDay, cartoes, diaPadrao]);
 
   // Obter apenas ciclos fechados
   const ciclosFechados = comparativos.filter(c => c.cicloFechado);
