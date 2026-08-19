@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Transacao, CicloFinanceiro, Categoria } from "@/types";
 import { formatarMoeda } from "@/utils/financas";
+import { useCicloFiltro } from "@/hooks/useCicloFiltro";
 import {
   filtrarPorTipo,
   filtrarPorCiclo,
@@ -34,26 +35,21 @@ const TendenciasInsights = ({
   categorias,
   cicloAtual
 }: TendenciasInsightsProps) => {
+  const { cartoes, diaPadrao } = useCicloFiltro();
   // Calcular período anterior (mesmo número de dias antes do ciclo atual)
   const cicloAnteriorInicio = subMonths(cicloAtual.inicio, 1);
   const cicloAnteriorFim = subMonths(cicloAtual.fim, 1);
 
-  // Filtrar transações por ciclo
-  const transacoesCicloAtual = transacoes.filter(t => {
-    const dataTransacao = new Date(t.data);
-    return t.tipo === "despesa" && isWithinInterval(dataTransacao, {
-      start: cicloAtual.inicio,
-      end: cicloAtual.fim
-    });
-  });
+  // Filtrar transações por ciclo (régua do cartão de cada lançamento)
+  const transacoesCicloAtual = filtrarPorCiclo(transacoes, cicloAtual, cartoes, diaPadrao)
+    .filter(t => t.tipo === "despesa");
 
-  const transacoesCicloAnterior = transacoes.filter(t => {
-    const dataTransacao = new Date(t.data);
-    return t.tipo === "despesa" && isWithinInterval(dataTransacao, {
-      start: cicloAnteriorInicio,
-      end: cicloAnteriorFim
-    });
-  });
+  const transacoesCicloAnterior = filtrarPorCiclo(
+    transacoes,
+    { inicio: cicloAnteriorInicio, fim: cicloAnteriorFim },
+    cartoes,
+    diaPadrao
+  ).filter(t => t.tipo === "despesa");
 
   // Calcular tendências por categoria usando funções centralizadas
   const categoriasDespesa = categorias.filter(c => c.tipo === "despesa");

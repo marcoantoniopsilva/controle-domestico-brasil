@@ -1,8 +1,11 @@
 
 import { useMemo } from "react";
 import { Transacao, CicloFinanceiro } from "@/types";
+import { useCicloFiltro } from "./useCicloFiltro";
+import { pertenceAoCiclo } from "@/utils/cicloPorCartao";
 
 export function useParcelasFuturas(transacoes: Transacao[], cicloAtual: CicloFinanceiro) {
+  const { cartoes, diaPadrao } = useCicloFiltro();
   // Função para gerar projeções de parcelas futuras
   const parcelasFuturas = useMemo(() => {
     // Garantir que cicloAtual contém objetos Date válidos
@@ -77,9 +80,14 @@ export function useParcelasFuturas(transacoes: Transacao[], cicloAtual: CicloFin
           continue;
         }
         
-        // Verificar se esta parcela está dentro do ciclo atual
+        // Verificar se esta parcela pertence ao ciclo atual (régua do cartão da compra)
         dataParcela.setHours(0, 0, 0, 0);
-        const parcelaEstaNoCiclo = dataParcela >= ciclo.inicio && dataParcela <= ciclo.fim;
+        const parcelaEstaNoCiclo = pertenceAoCiclo(
+          { ...transacao, data: dataParcela } as Transacao,
+          ciclo,
+          cartoes,
+          diaPadrao
+        );
         
         if (!parcelaEstaNoCiclo) {
           // Se a parcela não está neste ciclo, não adiciona
@@ -105,7 +113,7 @@ export function useParcelasFuturas(transacoes: Transacao[], cicloAtual: CicloFin
     console.log(`[useParcelasFuturas] Total de parcelas futuras para o ciclo: ${todasParcelas.length}`);
     
     return todasParcelas;
-  }, [transacoes, cicloAtual]);
+  }, [transacoes, cicloAtual, cartoes, diaPadrao]);
   
   return parcelasFuturas;
 }

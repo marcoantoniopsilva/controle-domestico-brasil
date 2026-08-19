@@ -10,6 +10,7 @@ import EmptyState from "./EmptyState";
 import TransactionDetailModal from "./TransactionDetailModal";
 import { useTransactionFiltering } from "./useTransactionFiltering";
 import { useCycleStartDay } from "@/hooks/useCycleStartDay";
+import { useCartoes } from "@/hooks/useCartoes";
 
 interface GraficoComparativoMensalProps {
   transacoes: Transacao[];
@@ -18,6 +19,7 @@ interface GraficoComparativoMensalProps {
 
 const GraficoComparativoMensal = ({ transacoes, categorias }: GraficoComparativoMensalProps) => {
   const cycleStartDay = useCycleStartDay();
+  const { cartoes } = useCartoes();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [selectedCycle, setSelectedCycle] = useState<string>("");
@@ -30,7 +32,7 @@ const GraficoComparativoMensal = ({ transacoes, categorias }: GraficoComparativo
   const { getTransactionsForCategoryAndCycle } = useTransactionFiltering(transacoes, cycleStartDay);
   
   // Processar dados financeiros
-  const { dadosTabela, categoriasDespesa } = processFinancialData(transacoes, categorias, cycleStartDay);
+  const { dadosTabela, categoriasDespesa } = processFinancialData(transacoes, categorias, cycleStartDay, cartoes);
 
   // Filtrar apenas categorias de despesa que têm dados para mostrar
   const categoriasComDados = categoriasDespesa.filter(cat => 

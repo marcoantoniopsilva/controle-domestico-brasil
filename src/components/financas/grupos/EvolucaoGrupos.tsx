@@ -7,6 +7,9 @@ import { gerarCiclosFinanceiros } from "@/utils/ciclosFinanceiros";
 import { filtrarPorCiclo, filtrarPorTipo } from "@/utils/calculosFinanceiros";
 import type { CategoryGroup } from "@/utils/categoryGroups";
 import { useCycleStartDay } from "@/hooks/useCycleStartDay";
+import { useCicloFiltro } from "@/hooks/useCicloFiltro";
+import { pertenceAoCiclo } from "@/utils/cicloPorCartao";
+import type { CartaoCredito } from "@/types";
 
 interface EvolucaoGruposProps {
   transacoes: Transacao[];
@@ -14,12 +17,12 @@ interface EvolucaoGruposProps {
 }
 
 // Replica installment projection logic
-function gerarParcelasDoCiclo(transacoes: Transacao[], ciclo: { inicio: Date; fim: Date }): Transacao[] {
-  const inicio = new Date(ciclo.inicio);
-  const fim = new Date(ciclo.fim);
-  inicio.setHours(0, 0, 0, 0);
-  fim.setHours(23, 59, 59, 999);
-
+function gerarParcelasDoCiclo(
+  transacoes: Transacao[],
+  ciclo: { inicio: Date; fim: Date },
+  cartoes: CartaoCredito[],
+  diaPadrao: number
+): Transacao[] {
   const parcelas: Transacao[] = [];
   const transacoesParceladas = transacoes.filter(t => t.parcelas > 1 && !t.isParcela);
 
@@ -34,7 +37,7 @@ function gerarParcelasDoCiclo(transacoes: Transacao[], ciclo: { inicio: Date; fi
       if (dataParcela.getDate() > ultimoDia) dataParcela.setDate(ultimoDia);
       dataParcela.setHours(0, 0, 0, 0);
 
-      if (dataParcela >= inicio && dataParcela <= fim) {
+      if (pertenceAoCiclo({ ...transacao, data: dataParcela } as Transacao, ciclo, cartoes, diaPadrao)) {
         parcelas.push({
           ...transacao,
           id: `proj-${transacao.id}-p${i}`,
@@ -66,6 +69,7 @@ const colorFor = (i: number) => COLOR_PALETTE[i % COLOR_PALETTE.length];
 
 const EvolucaoGrupos = ({ transacoes = [], grupos = [] }: EvolucaoGruposProps) => {
   const cycleStartDay = useCycleStartDay();
+  const { cartoes, diaPadrao } = useCicloFiltro();
   const hoje = new Date();
   const ciclos = gerarCiclosFinanceiros(transacoes, cycleStartDay)
     .filter(c => c.temTransacoes && c.fim < hoje)
@@ -75,8 +79,8 @@ const EvolucaoGrupos = ({ transacoes = [], grupos = [] }: EvolucaoGruposProps) =
   if (ciclos.length < 2 || grupos.length === 0) return null;
 
   const dados = ciclos.map(ciclo => {
-    const transacoesCiclo = filtrarPorCiclo(transacoes, ciclo);
-    const parcelasCiclo = gerarParcelasDoCiclo(transacoes, ciclo);
+    const transacoesCiclo = filtrarPorCiclo(transacoes, ciclo, cartoes, diaPadrao);
+    const parcelasCiclo = gerarParcelasDoCiclo(transacoes, ciclo, cartoes, diaPadrao);
     const todasDoCiclo = [...transacoesCiclo, ...parcelasCiclo];
     const despesas = filtrarPorTipo(todasDoCiclo, "despesa");
 

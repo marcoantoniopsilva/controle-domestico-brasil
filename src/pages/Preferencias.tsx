@@ -137,7 +137,7 @@ const Preferencias = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="cycleDay">Dia de virada do ciclo (1 a 28)</Label>
+              <Label htmlFor="cycleDay">Dia de virada padrão — lançamentos sem cartão (1 a 28)</Label>
               <Input
                 id="cycleDay"
                 type="number"
@@ -149,8 +149,9 @@ const Preferencias = () => {
                 className="w-32"
               />
               <p className="text-sm text-muted-foreground mt-2">
-                Ciclo: dia {cycleDay} → dia {cycleDay === 1 ? 28 : cycleDay - 1} do mês seguinte. Mudar o dia
-                reagrupa visualmente os ciclos passados, sem alterar lançamentos.
+                Ciclo: dia {cycleDay} → dia {cycleDay === 1 ? 28 : cycleDay - 1} do mês seguinte. Vale para
+                lançamentos em dinheiro, débito e antigos sem cartão. Lançamentos com cartão usam o
+                fechamento do próprio cartão (fechamento 15 → virada dia 16), definido em Cartões de crédito.
               </p>
             </div>
             <Button onClick={save} disabled={saving || loading}>

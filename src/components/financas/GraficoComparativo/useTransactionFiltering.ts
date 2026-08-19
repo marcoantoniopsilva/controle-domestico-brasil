@@ -3,11 +3,14 @@ import { useMemo } from "react";
 import { Transacao } from "@/types";
 import { gerarCiclosFinanceiros } from "@/utils/ciclosFinanceiros";
 import { DEFAULT_CYCLE_START_DAY } from "@/utils/financas";
+import { useCicloFiltro } from "@/hooks/useCicloFiltro";
+import { pertenceAoCiclo } from "@/utils/cicloPorCartao";
 
 export const useTransactionFiltering = (
   transacoes: Transacao[],
   cycleStartDay: number = DEFAULT_CYCLE_START_DAY,
 ) => {
+  const { cartoes, diaPadrao } = useCicloFiltro();
   const getTransactionsForCategoryAndCycle = useMemo(() => {
     return (categoria: string, cicloNome: string): Transacao[] => {
       console.log(`[TransactionFiltering] Buscando transações para ${categoria} no ciclo ${cicloNome}`);
@@ -53,8 +56,13 @@ export const useTransactionFiltering = (
         
         dataTransacao.setHours(0, 0, 0, 0);
         
-        // A transação deve estar estritamente entre o início e fim do ciclo
-        const estaNoCiclo = dataTransacao >= inicio && dataTransacao <= fim;
+        // A transação pertence ao ciclo conforme a régua do seu cartão
+        const estaNoCiclo = pertenceAoCiclo(
+          { ...t, data: dataTransacao } as Transacao,
+          { inicio, fim },
+          cartoes,
+          diaPadrao
+        );
         
         if (estaNoCiclo) {
           console.log(`[TransactionFiltering] ✅ Transação ${t.id} incluída para ${categoria} no ciclo ${cicloNome}`);
@@ -67,7 +75,7 @@ export const useTransactionFiltering = (
       
       return transacoesFiltradas;
     };
-  }, [transacoes, cycleStartDay]);
+  }, [transacoes, cycleStartDay, cartoes, diaPadrao]);
   
   return { getTransactionsForCategoryAndCycle };
 };

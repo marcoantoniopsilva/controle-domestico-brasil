@@ -3,7 +3,8 @@
  * Evita duplicação de lógica Math.abs() e garante consistência em todos os relatórios
  */
 
-import { Transacao, CicloFinanceiro, Categoria } from "@/types";
+import { Transacao, CicloFinanceiro, Categoria, CartaoCredito } from "@/types";
+import { pertenceAoCiclo } from "@/utils/cicloPorCartao";
 
 // ==================== TIPOS ====================
 
@@ -59,8 +60,15 @@ export const filtrarPorTipo = (
  */
 export const filtrarPorCiclo = (
   transacoes: Transacao[],
-  ciclo: CicloFinanceiro | FiltroCiclo
+  ciclo: CicloFinanceiro | FiltroCiclo,
+  cartoes?: CartaoCredito[],
+  diaPadrao?: number
 ): Transacao[] => {
+  // Modo "consciente do cartão": cada lançamento usa a virada do seu cartão.
+  if (cartoes && diaPadrao) {
+    return (transacoes || []).filter(t => pertenceAoCiclo(t, ciclo, cartoes, diaPadrao));
+  }
+
   const inicio = new Date(ciclo.inicio);
   const fim = new Date(ciclo.fim);
   

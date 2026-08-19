@@ -1,13 +1,15 @@
 
-import { Transacao, Categoria } from "@/types";
+import { Transacao, Categoria, CartaoCredito } from "@/types";
 import { gerarCiclosFinanceiros } from "@/utils/ciclosFinanceiros";
 import { DEFAULT_CYCLE_START_DAY } from "@/utils/financas";
+import { pertenceAoCiclo } from "@/utils/cicloPorCartao";
 import { DadosCiclo } from "./types";
 
 export const processFinancialData = (
   transacoes: Transacao[],
   categorias: Categoria[],
   cycleStartDay: number = DEFAULT_CYCLE_START_DAY,
+  cartoes: CartaoCredito[] = [],
 ) => {
   // Filtrar apenas transações de despesa para a tabela
   const transacoesDespesa = transacoes.filter(t => t.tipo === "despesa");
@@ -49,8 +51,13 @@ export const processFinancialData = (
       
       dataTransacao.setHours(0, 0, 0, 0);
       
-      // A transação deve estar estritamente entre o início e fim do ciclo
-      const estaNoCiclo = dataTransacao >= inicio && dataTransacao <= fim;
+      // A transação pertence ao ciclo conforme a régua do seu cartão
+      const estaNoCiclo = pertenceAoCiclo(
+        { ...t, data: dataTransacao } as Transacao,
+        { inicio, fim },
+        cartoes,
+        cycleStartDay
+      );
       
       // Log detalhado para debug
       if (estaNoCiclo) {

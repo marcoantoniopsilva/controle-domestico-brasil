@@ -1,10 +1,13 @@
 import { useMemo, useCallback } from "react";
 import { Transacao, CicloFinanceiro } from "@/types";
+import { useCicloFiltro } from "./useCicloFiltro";
+import { pertenceAoCiclo } from "@/utils/cicloPorCartao";
 
 export const useTransactionsByCategory = (
   transacoes: Transacao[],
   cicloAtual: CicloFinanceiro
 ) => {
+  const { cartoes, diaPadrao } = useCicloFiltro();
   // Gera todas as transações (incluindo parcelas futuras) que caem no ciclo atual
   const transacoesComParcelas = useMemo(() => {
     const ciclo = {
@@ -31,8 +34,13 @@ export const useTransactionsByCategory = (
       
       dataTransacao.setHours(0, 0, 0, 0);
       
-      // Verifica se a transação original está no ciclo
-      const originalEstaNoCiclo = dataTransacao >= ciclo.inicio && dataTransacao <= ciclo.fim;
+      // Verifica se a transação original está no ciclo (régua do cartão)
+      const originalEstaNoCiclo = pertenceAoCiclo(
+        { ...transacao, data: dataTransacao } as Transacao,
+        ciclo,
+        cartoes,
+        diaPadrao
+      );
       
       if (originalEstaNoCiclo && !transacao.isParcela) {
         transacoesNoCiclo.push(transacao);
@@ -57,8 +65,13 @@ export const useTransactionsByCategory = (
           
           dataParcela.setHours(0, 0, 0, 0);
           
-          // Verifica se esta parcela está no ciclo atual
-          const parcelaEstaNoCiclo = dataParcela >= ciclo.inicio && dataParcela <= ciclo.fim;
+          // Verifica se esta parcela está no ciclo atual (régua do cartão)
+          const parcelaEstaNoCiclo = pertenceAoCiclo(
+            { ...transacao, data: dataParcela } as Transacao,
+            ciclo,
+            cartoes,
+            diaPadrao
+          );
           
           if (parcelaEstaNoCiclo) {
             const parcela: Transacao = {
@@ -86,7 +99,7 @@ export const useTransactionsByCategory = (
       if (isNaN(dataTransacao.getTime())) return false;
       
       dataTransacao.setHours(0, 0, 0, 0);
-      return dataTransacao >= ciclo.inicio && dataTransacao <= ciclo.fim;
+      return pertenceAoCiclo({ ...t, data: dataTransacao } as Transacao, ciclo, cartoes, diaPadrao);
     });
     
     // Combina tudo, evitando duplicatas
@@ -98,7 +111,7 @@ export const useTransactionsByCategory = (
     const parcelasNovas = parcelasFuturas.filter(p => !idsExistentes.has(p.id));
     
     return [...transacoesNoCiclo, ...parcelasExistentes, ...parcelasNovas];
-  }, [transacoes, cicloAtual]);
+  }, [transacoes, cicloAtual, cartoes, diaPadrao]);
 
   // Usa useCallback para manter a referência estável da função
   const getTransactionsForCategory = useCallback((categoria: string): Transacao[] => {
