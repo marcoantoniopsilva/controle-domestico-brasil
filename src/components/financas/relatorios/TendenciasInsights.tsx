@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Transacao, CicloFinanceiro, Categoria } from "@/types";
 import { formatarMoeda } from "@/utils/financas";
+import { useCicloFiltro } from "@/hooks/useCicloFiltro";
 import {
   filtrarPorTipo,
   filtrarPorCiclo,
