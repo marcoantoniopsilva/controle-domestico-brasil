@@ -12,6 +12,7 @@ interface WhatsAppUser {
   report_hour: number;
   report_type?: string;
   selected_categories?: string[];
+  whatsapp_cycle_day?: number | null;
 }
 
 interface Transacao {
@@ -127,7 +128,7 @@ Deno.serve(async (req) => {
     if (forceTest) {
       const { data, error } = await supabase
         .from('whatsapp_finance_users')
-        .select('usuario_id, phone_number, report_frequency, report_hour, report_type, selected_categories')
+        .select('usuario_id, phone_number, report_frequency, report_hour, report_type, selected_categories, whatsapp_cycle_day')
         .eq('is_active', true)
         .neq('report_frequency', 'none');
       
@@ -140,7 +141,7 @@ Deno.serve(async (req) => {
     } else {
       const { data, error } = await supabase
         .from('whatsapp_finance_users')
-        .select('usuario_id, phone_number, report_frequency, report_hour, report_type, selected_categories')
+        .select('usuario_id, phone_number, report_frequency, report_hour, report_type, selected_categories, whatsapp_cycle_day')
         .eq('is_active', true)
         .eq('report_hour', brasiliaHour)
         .neq('report_frequency', 'none');
@@ -258,7 +259,7 @@ async function buildTemplateVariables(
   user: WhatsAppUser,
   reportType: string
 ): Promise<Record<string, string>> {
-  const reportData = await generateReportData(supabase, user.usuario_id);
+  const reportData = await generateReportData(supabase, user.usuario_id, user.whatsapp_cycle_day ?? null);
 
   if (reportType === 'completo') {
     // Montar resumo dinâmico: saldo + top 6 categorias do usuário + dias restantes.
@@ -452,13 +453,13 @@ interface ReportData {
   cicloNome: string;
 }
 
-async function generateReportData(supabase: any, usuarioId: string): Promise<ReportData> {
+async function generateReportData(supabase: any, usuarioId: string, whatsappCycleDay: number | null = null): Promise<ReportData> {
   const { data: prefs } = await supabase
     .from('user_preferences')
     .select('cycle_start_day')
     .eq('usuario_id', usuarioId)
     .maybeSingle();
-  const cycleStartDay = prefs?.cycle_start_day ?? 25;
+  const cycleStartDay = whatsappCycleDay ?? prefs?.cycle_start_day ?? 25;
   const ciclo = getCurrentCycle(cycleStartDay);
 
   const { data: transacoesCiclo } = await supabase
