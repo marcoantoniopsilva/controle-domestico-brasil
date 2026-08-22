@@ -7,11 +7,12 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { MessageSquare, Bell, Clock, Trash2, Save, Plus, CheckCircle } from "lucide-react";
+import { MessageSquare, Bell, Clock, Trash2, Save, Plus, CheckCircle, CalendarDays } from "lucide-react";
 import { useWhatsAppConfig, MAX_PHONES, WhatsAppPreferences } from "@/hooks/useWhatsAppConfig";
 import { useCategorias } from "@/hooks/useCategorias";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppRelatorioSemanal from "./WhatsAppRelatorioSemanal";
+import { useCycleStartDay } from "@/hooks/useCycleStartDay";
 
 const formatPhone = (raw: string) => {
   const c = raw.replace(/\D/g, "");
@@ -40,6 +41,7 @@ const WhatsAppConfig = () => {
   } = useWhatsAppConfig();
 
   const { categorias } = useCategorias();
+  const cycleStartDay = useCycleStartDay();
   const MAX_CATEGORIES = 6;
 
   const [newPhone, setNewPhone] = useState("");
