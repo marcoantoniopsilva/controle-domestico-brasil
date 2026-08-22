@@ -1140,6 +1140,7 @@ export type Database = {
           weekly_scope_nome: string | null
           weekly_scope_tipo: string
           weekly_week_start: number
+          whatsapp_cycle_day: number | null
         }
         Insert: {
           created_at?: string
@@ -1162,6 +1163,7 @@ export type Database = {
           weekly_scope_nome?: string | null
           weekly_scope_tipo?: string
           weekly_week_start?: number
+          whatsapp_cycle_day?: number | null
         }
         Update: {
           created_at?: string
@@ -1184,6 +1186,7 @@ export type Database = {
           weekly_scope_nome?: string | null
           weekly_scope_tipo?: string
           weekly_week_start?: number
+          whatsapp_cycle_day?: number | null
         }
         Relationships: []
       }
