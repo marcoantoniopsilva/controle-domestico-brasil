@@ -24,6 +24,7 @@ export interface WhatsAppPreferences {
   weekly_scope_nome: string;
   weekly_scope_categorias: string[];
   weekly_month_categorias: string[];
+  whatsapp_cycle_day: number | null;
 }
 
 const DEFAULT_PREFS: WhatsAppPreferences = {
@@ -41,6 +42,7 @@ const DEFAULT_PREFS: WhatsAppPreferences = {
   weekly_scope_nome: "",
   weekly_scope_categorias: [],
   weekly_month_categorias: [],
+  whatsapp_cycle_day: null,
 };
 
 const phoneRegex = /^55\d{10,11}$/;
@@ -94,6 +96,7 @@ export function useWhatsAppConfig() {
           weekly_scope_nome: first.weekly_scope_nome ?? "",
           weekly_scope_categorias: first.weekly_scope_categorias ?? [],
           weekly_month_categorias: first.weekly_month_categorias ?? [],
+          whatsapp_cycle_day: first.whatsapp_cycle_day ?? null,
         });
       } else {
         setPhones([]);
@@ -135,6 +138,7 @@ export function useWhatsAppConfig() {
           weekly_scope_nome: prefs.weekly_scope_nome,
           weekly_scope_categorias: prefs.weekly_scope_categorias,
           weekly_month_categorias: prefs.weekly_month_categorias,
+          whatsapp_cycle_day: prefs.whatsapp_cycle_day,
           updated_at: new Date().toISOString(),
         } as any)
         .in("id", phones.map((p) => p.id));
@@ -190,6 +194,7 @@ export function useWhatsAppConfig() {
         weekly_scope_nome: preferences.weekly_scope_nome,
         weekly_scope_categorias: preferences.weekly_scope_categorias,
         weekly_month_categorias: preferences.weekly_month_categorias,
+        whatsapp_cycle_day: preferences.whatsapp_cycle_day,
       } as any);
       if (error) throw error;
 

@@ -17,12 +17,13 @@ interface WeeklyUser {
   weekly_scope_nome: string | null;
   weekly_scope_categorias: string[];
   weekly_month_categorias: string[];
+  whatsapp_cycle_day: number | null;
 }
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const SELECT_COLS =
-  'usuario_id, phone_number, weekly_report_enabled, weekly_report_day, weekly_report_days, weekly_report_hour, weekly_week_start, weekly_scope_tipo, weekly_scope_nome, weekly_scope_categorias, weekly_month_categorias';
+  'usuario_id, phone_number, weekly_report_enabled, weekly_report_day, weekly_report_days, weekly_report_hour, weekly_week_start, weekly_scope_tipo, weekly_scope_nome, weekly_scope_categorias, weekly_month_categorias, whatsapp_cycle_day';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -243,7 +244,7 @@ async function buildWeeklyVariables(supabase: any, user: WeeklyUser): Promise<Re
     .select('cycle_start_day')
     .eq('usuario_id', user.usuario_id)
     .maybeSingle();
-  const cycleStartDay = prefs?.cycle_start_day ?? 25;
+  const cycleStartDay = user.whatsapp_cycle_day ?? prefs?.cycle_start_day ?? 25;
 
   const semana = currentWeek(user.weekly_week_start ?? 0);
   const semanaFimParcial = semana.hoje; // só até hoje (semana em andamento)

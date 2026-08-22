@@ -7,11 +7,12 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { MessageSquare, Bell, Clock, Trash2, Save, Plus, CheckCircle } from "lucide-react";
+import { MessageSquare, Bell, Clock, Trash2, Save, Plus, CheckCircle, CalendarDays } from "lucide-react";
 import { useWhatsAppConfig, MAX_PHONES, WhatsAppPreferences } from "@/hooks/useWhatsAppConfig";
 import { useCategorias } from "@/hooks/useCategorias";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppRelatorioSemanal from "./WhatsAppRelatorioSemanal";
+import { useCycleStartDay } from "@/hooks/useCycleStartDay";
 
 const formatPhone = (raw: string) => {
   const c = raw.replace(/\D/g, "");
@@ -40,6 +41,7 @@ const WhatsAppConfig = () => {
   } = useWhatsAppConfig();
 
   const { categorias } = useCategorias();
+  const cycleStartDay = useCycleStartDay();
   const MAX_CATEGORIES = 6;
 
   const [newPhone, setNewPhone] = useState("");
@@ -246,7 +248,33 @@ const WhatsAppConfig = () => {
             </div>
           )}
 
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4" />
+              Dia de virada do ciclo nos relatórios
+            </Label>
+            <Select
+              value={draft.whatsapp_cycle_day === null ? "default" : String(draft.whatsapp_cycle_day)}
+              onValueChange={(v) =>
+                setDraft((d) => ({ ...d, whatsapp_cycle_day: v === "default" ? null : parseInt(v) }))
+              }
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">Padrão do app (dia {cycleStartDay})</SelectItem>
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                  <SelectItem key={d} value={String(d)}>Dia {d}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Vale apenas para os relatórios do WhatsApp (saldo do ciclo e saldo do mês por categoria).
+              Não altera o ciclo usado no aplicativo.
+            </p>
+          </div>
+
           <WhatsAppRelatorioSemanal draft={draft} setDraft={setDraft} />
+
 
           <Button
             onClick={() => savePreferences(draft)}
