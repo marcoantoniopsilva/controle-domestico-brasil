@@ -309,6 +309,38 @@ async function buildWeeklyVariables(supabase: any, user: WeeklyUser): Promise<Re
     }
   }
 
+  // Parcelas de lançamentos anteriores que caem dentro do ciclo atual
+  const dataLimiteAnterior = new Date(ciclo.inicio);
+  dataLimiteAnterior.setMonth(dataLimiteAnterior.getMonth() - 12);
+
+  const { data: transacoesParceladas } = await supabase
+    .from('lancamentos')
+    .select('data, categoria, valor, tipo, parcelas')
+    .eq('usuario_id', user.usuario_id)
+    .gt('parcelas', 1)
+    .lt('data', fmtDateISO(ciclo.inicio))
+    .gte('data', fmtDateISO(dataLimiteAnterior));
+
+  for (const t of (transacoesParceladas || []) as Array<{ data: string; categoria: string; valor: number; tipo: string; parcelas: number }>) {
+    const dataTransacao = parseLocal(t.data);
+    const valorAbsoluto = Math.abs(Number(t.valor));
+
+    for (let i = 2; i <= t.parcelas; i++) {
+      const dataParcela = new Date(dataTransacao.getFullYear(), dataTransacao.getMonth() + (i - 1), 1);
+      const ultimoDia = new Date(dataParcela.getFullYear(), dataParcela.getMonth() + 1, 0).getDate();
+      dataParcela.setDate(Math.min(dataTransacao.getDate(), ultimoDia));
+
+      if (dataParcela >= ciclo.inicio && dataParcela <= ciclo.fim) {
+        if (t.tipo === 'receita') receitasCiclo += valorAbsoluto;
+        else if (t.tipo === 'despesa') {
+          despesasCiclo += valorAbsoluto;
+          gastosCicloPorCategoria[t.categoria] = (gastosCicloPorCategoria[t.categoria] || 0) + valorAbsoluto;
+        }
+      }
+    }
+  }
+
+
   // Orçamentos das categorias do mês
   const monthCats = (user.weekly_month_categorias || []).filter(Boolean).slice(0, 5);
   const orcamentos: Record<string, number> = {};
