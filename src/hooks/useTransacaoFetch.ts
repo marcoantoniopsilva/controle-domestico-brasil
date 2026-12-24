@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Transacao } from "@/types";
 import { toast } from "sonner";
+import { fetchAllPages } from "@/lib/fetchAllPages";
 
 /**
  * Hook para buscar dados de transações do Supabase
@@ -16,12 +17,14 @@ export function useTransacaoFetch() {
       console.log("Buscando transações...");
       
       // Consulta básica sem parâmetros de cache busting
-      const { data, error } = await supabase
-        .from("lancamentos")
-        .select("*")
-        .order('data', { ascending: false })
-        // Importante: por padrão o Supabase retorna até 1000 linhas; aumentamos o range para não “sumir” transações antigas
-        .range(0, 5000);
+      const { data, error } = await fetchAllPages<any>((from, to) =>
+        supabase
+          .from("lancamentos")
+          .select("*")
+          .order('data', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to)
+      );
         
       if (error) {
         console.error("Erro ao carregar lançamentos:", error);

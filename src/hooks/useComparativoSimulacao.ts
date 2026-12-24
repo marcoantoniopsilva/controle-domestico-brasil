@@ -12,6 +12,7 @@ import {
   calcularTotalInvestimentos 
 } from "@/utils/calculosFinanceiros";
 import { Transacao } from "@/types";
+import { fetchAllPages } from "@/lib/fetchAllPages";
 
 const ANO_SIMULACAO = 2026;
 
@@ -40,12 +41,17 @@ export function useComparativoSimulacao(simulacao: SimulacaoMes[]) {
       setLoading(true);
 
       // Buscar todas as transações de 2026
-      const { data: transacoes, error } = await supabase
-        .from('lancamentos')
-        .select('*')
-        .eq('usuario_id', usuario.id)
-        .gte('data', `${ANO_SIMULACAO}-01-01`)
-        .lte('data', `${ANO_SIMULACAO}-12-31`);
+      const { data: transacoes, error } = await fetchAllPages<any>((from, to) =>
+        supabase
+          .from('lancamentos')
+          .select('*')
+          .eq('usuario_id', usuario.id)
+          .gte('data', `${ANO_SIMULACAO}-01-01`)
+          .lte('data', `${ANO_SIMULACAO}-12-31`)
+          .order('data', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to)
+      );
 
       if (error) {
         console.error('Erro ao carregar transações:', error);
